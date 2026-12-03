@@ -1,19 +1,3 @@
-/*
-   ЗАДАЧА 12: Финальное мини-приложение "Список дел". Реализовать через CLASS!
-   Создай UI:
-     - input
-     - button "Добавить"
-     - список ul > li
- 
-   Функционал:
-     1. Добавление задач
-     2. Удаление задач
-     3. Отмечать задачу выполненной (клик по li → добавляется класс "done")
-       
-   Требования:
-     1. Приятная адаптивная верстка (с дизайном. Дизайн на свое усмотрение)
-*/
-
 class ListTask {
 	#SORT_LABELS = {
 		default: 'По умолчанию',
@@ -29,7 +13,17 @@ class ListTask {
 		this.statusSort = document.querySelector('.js-status-sort')
 		this.todos = this.getTodosFromLocalStorage()
 		this.nextId = Date.now()
-		this.currentSort = 'default'
+
+		const params = new URLSearchParams(location.search)
+		const fromUrl = params.get('sort')
+
+		if (
+			fromUrl !== 'default' &&
+			fromUrl !== 'active-first' &&
+			fromUrl !== 'completed-first'
+		) {
+			history.replaceState(null, '', '?sort=default')
+		}
 
 		this.init()
 	}
@@ -38,21 +32,43 @@ class ListTask {
 		this.button.addEventListener('click', () => this.createTodo())
 		this.list.addEventListener('click', event => this.handleListClick(event))
 		this.btnSort.addEventListener('click', () => this.toggleSort())
-		this.renderTodo()
+		window.addEventListener('popstate', () => this.syncSortFromUrl())
+		this.syncSortFromUrl()
 	}
 
 	toggleSort() {
 		switch (this.currentSort) {
 			case 'default':
 				this.currentSort = 'activeFirst'
+				history.pushState(null, '', '?sort=active-first')
 				break
 			case 'activeFirst':
 				this.currentSort = 'doneFirst'
+				history.pushState(null, '', '?sort=completed-first')
 				break
 			case 'doneFirst':
 				this.currentSort = 'default'
+				history.pushState(null, '', '?sort=default')
 				break
 		}
+		this.renderTodo()
+	}
+
+	syncSortFromUrl() {
+		const params = new URLSearchParams(location.search)
+		const fromUrl = params.get('sort')
+
+		switch (fromUrl) {
+			case 'active-first':
+				this.currentSort = 'activeFirst'
+				break
+			case 'completed-first':
+				this.currentSort = 'doneFirst'
+				break
+			default:
+				this.currentSort = 'default'
+		}
+
 		this.renderTodo()
 	}
 
